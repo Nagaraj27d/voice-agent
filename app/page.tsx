@@ -153,7 +153,7 @@ export default function Home() {
       <nav className="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <a href="/" className="flex items-center gap-3">
-            <Image src="/logo.svg" alt="Voice to Text" width={40} height={40} />
+            <Image src="/logo.png" alt="VoiceFlow" width={40} height={40} />
             <span className="text-xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
               VoiceFlow
             </span>
@@ -513,7 +513,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <div className="flex items-center gap-3 mb-6 md:mb-0">
-              <Image src="/logo.svg" alt="Voice to Text" width={32} height={32} />
+              <Image src="/logo.png" alt="VoiceFlow" width={32} height={32} />
               <span className="text-lg font-bold">VoiceFlow</span>
             </div>
             <div className="flex gap-8">
