@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Voice to Text - AI-Powered Transcription",
+  title: "VoiceFlow - AI-Powered Transcription",
   description: "Transform audio and video files into accurate text transcriptions with AI. Support for 20+ languages, speaker diarization, and export to PDF/Word/TXT.",
 };
 

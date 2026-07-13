@@ -155,7 +155,7 @@ export default function Home() {
           <a href="/" className="flex items-center gap-3">
             <Image src="/logo.svg" alt="Voice to Text" width={40} height={40} />
             <span className="text-xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
-              Voice to Text
+              VoiceFlow
             </span>
           </a>
           <div className="flex items-center gap-6">
@@ -176,9 +176,8 @@ export default function Home() {
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-16">
           <h1 className="text-5xl md:text-6xl font-bold text-slate-900 mb-6">
-            Transform Audio into
-            <span className="bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent"> Text </span>
-            Instantly
+            Welcome to
+            <span className="bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent"> VoiceFlow </span>
           </h1>
           <p className="text-xl text-slate-600 max-w-3xl mx-auto mb-8">
             Upload any audio or video file and get accurate transcriptions in seconds.
@@ -515,7 +514,7 @@ export default function Home() {
           <div className="flex flex-col md:flex-row justify-between items-center">
             <div className="flex items-center gap-3 mb-6 md:mb-0">
               <Image src="/logo.svg" alt="Voice to Text" width={32} height={32} />
-              <span className="text-lg font-bold">Voice to Text</span>
+              <span className="text-lg font-bold">VoiceFlow</span>
             </div>
             <div className="flex gap-8">
               <a href="/" className="text-slate-400 hover:text-white transition-colors">
