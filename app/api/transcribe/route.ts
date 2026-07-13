@@ -45,20 +45,71 @@ export async function POST(request: NextRequest) {
       await writeFile(filePath, Buffer.from(bytes));
     }
 
+    const language = (formData.get("language") as string) || "en";
+    const isMulti = language === "multi";
+
     const deepgram = getDeepgramClient();
     const transcriptionResult = await deepgram.listen.v1.media.transcribeFile(
       Buffer.from(bytes),
       {
         smart_format: true,
+        punctuate: true,
+        paragraphs: true,
+        utterances: true,
         model: "nova-2",
-        language: "en",
+        language: isMulti ? "multi" : language,
         mimetype: file.type,
       }
     );
 
-    const resp = transcriptionResult as { results: { channels: { alternatives: { transcript: string }[] }[] } };
-    const transcript =
-      resp.results.channels[0]?.alternatives[0]?.transcript || "";
+    const resp = transcriptionResult as {
+      results: {
+        channels: {
+          alternatives: {
+            transcript: string;
+            paragraphs?: {
+              paragraphs: Array<{
+                text: string;
+                sentences: Array<{
+                  text: string;
+                  start: number;
+                  end: number;
+                }>;
+              }>;
+            };
+          }[];
+        }[];
+      };
+      utterances?: Array<{
+        transcript: string;
+        start: number;
+        end: number;
+        speaker: number;
+      }>;
+    };
+
+    const alternative = resp.results.channels[0]?.alternatives[0];
+    const transcript = alternative?.transcript || "";
+    const paragraphs = alternative?.paragraphs?.paragraphs || [];
+    const utterances = resp.utterances || [];
+
+    const structured = {
+      transcript,
+      paragraphs: paragraphs.map((p: { text: string; sentences: Array<{ text: string; start: number; end: number }> }) => ({
+        text: p.text,
+        sentences: p.sentences.map((s: { text: string; start: number; end: number }) => ({
+          text: s.text,
+          startTime: s.start,
+          endTime: s.end,
+        })),
+      })),
+      utterances: utterances.map((u: { transcript: string; start: number; end: number; speaker: number }) => ({
+        text: u.transcript,
+        startTime: u.start,
+        endTime: u.end,
+        speaker: u.speaker,
+      })),
+    };
 
     if (!isLive && transcript) {
       const timestamp = Date.now();
@@ -71,6 +122,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       transcript,
+      structured,
     });
   } catch (err) {
     console.error("Transcription error:", err);
