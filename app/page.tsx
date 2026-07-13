@@ -165,9 +165,6 @@ export default function Home() {
             <a href="/live" className="text-slate-700 hover:text-purple-600 font-medium transition-colors">
               Live Transcription
             </a>
-            <a href="/admin" className="text-slate-700 hover:text-purple-600 font-medium transition-colors">
-              Admin Dashboard
-            </a>
           </div>
         </div>
       </nav>
