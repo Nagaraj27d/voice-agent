@@ -43,6 +43,7 @@ app.prepare().then(() => {
       language: "en",
       smart_format: true,
       interim_results: true,
+      diarize: true,
       endpointing: 300,
       utterance_end_ms: 1000,
     });
@@ -51,6 +52,8 @@ app.prepare().then(() => {
       const transcript =
         transcription.channel?.alternatives?.[0]?.transcript || "";
       const isFinal = transcription.is_final || false;
+      const words = transcription.channel?.alternatives?.[0]?.words || [];
+      const speaker = words.length > 0 ? words[0].speaker : null;
 
       if (transcript) {
         ws.send(
@@ -58,6 +61,7 @@ app.prepare().then(() => {
             type: "transcript",
             transcript,
             isFinal,
+            speaker,
           })
         );
       }

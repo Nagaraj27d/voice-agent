@@ -34,9 +34,36 @@ function encodeWAV(samples: Float32Array, sampleRate: number): Blob {
   return new Blob([buffer], { type: "audio/wav" });
 }
 
+interface TranscriptSegment {
+  text: string;
+  speaker: number | null;
+}
+
+const speakerColors = [
+  "bg-blue-500",
+  "bg-emerald-500",
+  "bg-amber-500",
+  "bg-rose-500",
+  "bg-violet-500",
+  "bg-cyan-500",
+  "bg-pink-500",
+  "bg-lime-500",
+];
+
+const speakerTextColors = [
+  "text-blue-400",
+  "text-emerald-400",
+  "text-amber-400",
+  "text-rose-400",
+  "text-violet-400",
+  "text-cyan-400",
+  "text-pink-400",
+  "text-lime-400",
+];
+
 export default function LivePage() {
   const [isRecording, setIsRecording] = useState(false);
-  const [finalTranscripts, setFinalTranscripts] = useState<string[]>([]);
+  const [segments, setSegments] = useState<TranscriptSegment[]>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("Click to start");
 
@@ -46,7 +73,7 @@ export default function LivePage() {
   const isRecordingRef = useRef(false);
 
   const clearTranscripts = () => {
-    setFinalTranscripts([]);
+    setSegments([]);
   };
 
   const sendChunk = async (blob: Blob) => {
@@ -64,8 +91,16 @@ export default function LivePage() {
 
       const data = await response.json();
 
-      if (response.ok && data.transcript && data.transcript.trim()) {
-        setFinalTranscripts((prev) => [...prev, data.transcript]);
+      if (response.ok && data.structured?.utterances) {
+        const newSegments = data.structured.utterances.map(
+          (u: { text: string; speaker: number }) => ({
+            text: u.text,
+            speaker: u.speaker,
+          })
+        );
+        setSegments((prev) => [...prev, ...newSegments]);
+      } else if (response.ok && data.transcript && data.transcript.trim()) {
+        setSegments((prev) => [...prev, { text: data.transcript, speaker: null }]);
       }
     } catch {
       // chunk failed, skip it
@@ -74,7 +109,7 @@ export default function LivePage() {
 
   const startRecording = useCallback(async () => {
     setError("");
-    setFinalTranscripts([]);
+    setSegments([]);
     setStatus("Requesting microphone...");
 
     try {
@@ -167,7 +202,9 @@ export default function LivePage() {
   }, []);
 
   const copyAll = () => {
-    const allText = finalTranscripts.join(" ");
+    const allText = segments
+      .map((s) => (s.speaker !== null ? `Speaker ${s.speaker + 1}: ${s.text}` : s.text))
+      .join("\n");
     navigator.clipboard.writeText(allText);
   };
 
@@ -222,7 +259,7 @@ export default function LivePage() {
               <span className="text-sm text-slate-400">{status}</span>
             </div>
 
-            {finalTranscripts.length > 0 && (
+            {segments.length > 0 && (
               <button
                 onClick={copyAll}
                 className="text-sm text-purple-400 hover:text-purple-300 transition-colors cursor-pointer"
@@ -239,7 +276,7 @@ export default function LivePage() {
           )}
 
           <div className="mt-8 space-y-3 min-h-[200px]">
-            {finalTranscripts.length === 0 && (
+            {segments.length === 0 && (
               <div className="text-center text-slate-500 py-12">
                 {isRecording
                   ? "Waiting for speech..."
@@ -247,14 +284,31 @@ export default function LivePage() {
               </div>
             )}
 
-            {finalTranscripts.map((text, i) => (
-              <p key={i} className="text-slate-200 leading-relaxed">
-                {text}
-              </p>
+            {segments.map((segment, i) => (
+              <div key={i} className="flex items-start gap-2">
+                {segment.speaker !== null && (
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium text-white shrink-0 ${
+                      speakerColors[segment.speaker % speakerColors.length]
+                    }`}
+                  >
+                    Speaker {segment.speaker + 1}
+                  </span>
+                )}
+                <p
+                  className={`leading-relaxed ${
+                    segment.speaker !== null
+                      ? speakerTextColors[segment.speaker % speakerTextColors.length]
+                      : "text-slate-200"
+                  }`}
+                >
+                  {segment.text}
+                </p>
+              </div>
             ))}
           </div>
 
-          {finalTranscripts.length > 0 && (
+          {segments.length > 0 && (
             <div className="mt-6 pt-4 border-t border-slate-700/50">
               <button
                 onClick={clearTranscripts}

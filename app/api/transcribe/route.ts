@@ -2,9 +2,57 @@ import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
-import { getDeepgramClient } from "@/lib/deepgram";
+import https from "https";
 
 const UPLOAD_DIR = path.join(process.cwd(), "uploads");
+const DEEPGRAM_API_KEY = process.env.DEEPGRAM_API_KEY;
+
+function transcribeWithDeepgram(
+  audioBuffer: Buffer,
+  mimetype: string,
+  options: Record<string, string | boolean>
+): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(options)) {
+      params.set(key, String(value));
+    }
+
+    const req = https.request(
+      {
+        hostname: "api.deepgram.com",
+        path: `/v1/listen?${params.toString()}`,
+        method: "POST",
+        headers: {
+          Authorization: `Token ${DEEPGRAM_API_KEY}`,
+          "Content-Type": mimetype,
+          "Content-Length": audioBuffer.length,
+        },
+        timeout: 300000,
+      },
+      (res) => {
+        let data = "";
+        res.on("data", (chunk) => (data += chunk));
+        res.on("end", () => {
+          if (res.statusCode === 200) {
+            resolve(JSON.parse(data));
+          } else {
+            reject(new Error(`Deepgram API error ${res.statusCode}: ${data}`));
+          }
+        });
+      }
+    );
+
+    req.on("error", reject);
+    req.on("timeout", () => {
+      req.destroy();
+      reject(new Error("Deepgram request timed out"));
+    });
+
+    req.write(audioBuffer);
+    req.end();
+  });
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -48,62 +96,34 @@ export async function POST(request: NextRequest) {
     const language = (formData.get("language") as string) || "en";
     const isMulti = language === "multi";
 
-    const deepgram = getDeepgramClient();
-    const transcriptionResult = await deepgram.listen.v1.media.transcribeFile(
+    const resp = await transcribeWithDeepgram(
       Buffer.from(bytes),
+      file.type,
       {
-        smart_format: true,
-        punctuate: true,
-        paragraphs: true,
-        utterances: true,
         model: "nova-2",
         language: isMulti ? "multi" : language,
-        mimetype: file.type,
+        smart_format: "true",
+        punctuate: "true",
+        diarize: "true",
+        utterances: "true",
       }
     );
 
-    const resp = transcriptionResult as {
-      results: {
-        channels: {
-          alternatives: {
-            transcript: string;
-            paragraphs?: {
-              paragraphs: Array<{
-                text: string;
-                sentences: Array<{
-                  text: string;
-                  start: number;
-                  end: number;
-                }>;
-              }>;
-            };
-          }[];
-        }[];
-      };
-      utterances?: Array<{
-        transcript: string;
-        start: number;
-        end: number;
-        speaker: number;
-      }>;
-    };
-
-    const alternative = resp.results.channels[0]?.alternatives[0];
+    const alternative = resp.results?.channels?.[0]?.alternatives?.[0];
     const transcript = alternative?.transcript || "";
-    const paragraphs = alternative?.paragraphs?.paragraphs || [];
-    const utterances = resp.utterances || [];
+    const utterances = resp.results?.utterances || [];
 
     const structured = {
       transcript,
-      paragraphs: paragraphs.map((p: { text: string; sentences: Array<{ text: string; start: number; end: number }> }) => ({
+      paragraphs: alternative?.paragraphs?.paragraphs?.map((p: any) => ({
         text: p.text,
-        sentences: p.sentences.map((s: { text: string; start: number; end: number }) => ({
+        sentences: p.sentences?.map((s: any) => ({
           text: s.text,
           startTime: s.start,
           endTime: s.end,
         })),
-      })),
-      utterances: utterances.map((u: { transcript: string; start: number; end: number; speaker: number }) => ({
+      })) || [],
+      utterances: utterances.map((u: any) => ({
         text: u.transcript,
         startTime: u.start,
         endTime: u.end,
@@ -124,10 +144,10 @@ export async function POST(request: NextRequest) {
       transcript,
       structured,
     });
-  } catch (err) {
-    console.error("Transcription error:", err);
+  } catch (err: any) {
+    console.error("Transcription error:", err?.message || err);
     return NextResponse.json(
-      { error: "Failed to transcribe file" },
+      { error: "Failed to transcribe file", details: err?.message },
       { status: 500 }
     );
   }
